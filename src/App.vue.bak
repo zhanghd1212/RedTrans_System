@@ -1,0 +1,184 @@
+<template>
+    <div class="container">
+      <header>
+        <h1>RedTrans 🌐 社交网络智能翻译重构</h1>
+        <p>基于 LLM + LoRA 的语境感知翻译系统</p>
+      </header>
+  
+      <div class="card">
+        <div class="input-group">
+          <label>输入社交文本 (支持 Emoji/俚语):</label>
+          <textarea v-model="inputText" placeholder="例如：这波操作真是yyds，直接破防了😭"></textarea>
+        </div>
+  
+        <div class="options">
+          <label>翻译风格:</label>
+          <select v-model="style">
+            <option value="normal">标准 (Standard)</option>
+            <option value="humorous">幽默/玩梗 (Humorous)</option>
+            <option value="formal">正式 (Formal)</option>
+          </select>
+        </div>
+  
+        <button @click="handleTranslate" :disabled="loading">
+          {{ loading ? 'AI 重构中...' : '开始翻译' }}
+        </button>
+  
+        <div v-if="result" class="result-box">
+          <h3>翻译结果:</h3>
+          <p class="output-text">{{ result.translation }}</p>
+          <div class="meta-info">
+            <span>模型: {{ result.model_info }}</span>
+            <span>风格: {{ result.style }}</span>
+          </div>
+        </div>
+        
+        <div v-if="error" class="error-msg">{{ error }}</div>
+      </div>
+    </div>
+  </template>
+  
+  <script>
+  import axios from 'axios';
+  
+  export default {
+    name: 'App',
+    data() {
+      return {
+        inputText: '',
+        style: 'normal',
+        result: null,
+        loading: false,
+        error: ''
+      };
+    },
+    methods: {
+      async handleTranslate() {
+        if (!this.inputText.trim()) {
+          this.error = "请输入内容";
+          return;
+        }
+        this.loading = true;
+        this.error = '';
+        this.result = null;
+  
+        try {
+          // 请求后端 API (注意端口 8000)
+          const response = await axios.post('http://localhost:8000/translate', {
+            text: this.inputText,
+            style: this.style
+          });
+          this.result = response.data;
+        } catch (err) {
+          this.error = "连接服务失败，请确保后端已启动 (python main.py)";
+          console.error(err);
+        } finally {
+          this.loading = false;
+        }
+      }
+    }
+  };
+  </script>
+  
+  <style>
+  /* 全局样式重置 */
+  body { 
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+    background: #f0f2f5; 
+    margin: 0; 
+  }
+  .container { 
+    max-width: 800px; 
+    margin: 50px auto; 
+    padding: 20px; 
+  }
+  header { 
+    text-align: center; 
+    margin-bottom: 30px; 
+    color: #333; 
+  }
+  header h1 { margin-bottom: 5px; color: #1890ff; }
+  .card { 
+    background: white; 
+    padding: 30px; 
+    border-radius: 12px; 
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1); 
+  }
+  .input-group label, .options label { 
+    display: block; 
+    margin-bottom: 8px; 
+    font-weight: bold; 
+    color: #555;
+  }
+  textarea { 
+    width: 100%; 
+    height: 100px; 
+    padding: 12px; 
+    border: 1px solid #ddd; 
+    border-radius: 6px; 
+    resize: none; 
+    font-size: 16px; 
+    box-sizing: border-box; /* 防止溢出 */
+  }
+  textarea:focus { outline: 2px solid #1890ff; border-color: transparent; }
+  select { 
+    padding: 10px; 
+    border-radius: 6px; 
+    border: 1px solid #ddd; 
+    width: 100%; 
+    margin-bottom: 20px;
+    font-size: 15px;
+  }
+  button { 
+    width: 100%; 
+    padding: 14px; 
+    background: #1890ff; 
+    color: white; 
+    border: none; 
+    border-radius: 6px; 
+    font-size: 16px; 
+    font-weight: bold;
+    cursor: pointer; 
+    transition: 0.3s; 
+  }
+  button:hover { background: #40a9ff; transform: translateY(-1px); }
+  button:active { transform: translateY(0); }
+  button:disabled { background: #ccc; cursor: not-allowed; transform: none; }
+  .result-box { 
+    margin-top: 25px; 
+    padding: 20px; 
+    background: #e6f7ff; 
+    border: 1px solid #91d5ff; 
+    border-radius: 8px; 
+    animation: fadeIn 0.5s;
+  }
+  .output-text { 
+    font-size: 18px; 
+    color: #0050b3; 
+    font-weight: 500; 
+    line-height: 1.6;
+    margin: 10px 0;
+  }
+  .meta-info { 
+    margin-top: 15px; 
+    font-size: 12px; 
+    color: #666; 
+    display: flex; 
+    justify-content: space-between; 
+    border-top: 1px solid #bae7ff;
+    padding-top: 10px;
+  }
+  .error-msg { 
+    color: #ff4d4f; 
+    margin-top: 15px; 
+    text-align: center; 
+    background: #fff1f0;
+    padding: 10px;
+    border-radius: 6px;
+    border: 1px solid #ffa39e;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  </style>
